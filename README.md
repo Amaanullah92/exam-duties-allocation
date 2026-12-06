@@ -83,14 +83,42 @@ docker-compose.yml
    - API: http://localhost:4000 (health check at `/api/health`)
    - Postgres: `localhost:5432`
 
-5. Create the database tables and load demo data (available once the Prisma schema is added).
+5. Create the database tables and load the base data (with the database running).
 
    ```bash
-   npx prisma migrate dev -w apps/api
-   npx prisma db seed -w apps/api
+   npm run db:generate -w apps/api   # build the Prisma client
+   npm run db:migrate -w apps/api    # apply migrations (prisma migrate dev)
+   npm run db:seed -w apps/api       # load base data, safe to run again
    ```
 
+   With Option A the API container applies migrations itself on start (`prisma migrate deploy`), so only the seed is needed. Run it from your machine, because the database port is published on `localhost:5432`.
+
 Data is kept in the `pgdata` Docker volume across restarts. `docker compose down -v` deletes it.
+
+## Database
+
+The schema lives in `apps/api/prisma/schema.prisma` and migrations in `apps/api/prisma/migrations`. Prisma reads its settings from `apps/api/prisma.config.ts` and the database URL from `apps/api/.env`.
+
+| Command                           | What it does                                                            |
+| --------------------------------- | ----------------------------------------------------------------------- |
+| `npm run db:generate -w apps/api` | Generate the Prisma client into `apps/api/src/generated` (gitignored)   |
+| `npm run db:migrate -w apps/api`  | Apply migrations in development; after a schema edit, creates a new one |
+| `npm run db:deploy -w apps/api`   | Apply pending migrations only (used by Docker on start)                 |
+| `npm run db:seed -w apps/api`     | Load base data (1 coordinator, 5 staff, 4 rooms, 3 sessions)            |
+| `npm run db:studio -w apps/api`   | Browse the data in Prisma Studio                                        |
+
+The `npx` form also works, for example `npx -w apps/api prisma migrate dev`.
+
+Run `db:generate` again after pulling a schema change. Prisma 7 does not generate the client or seed during `migrate dev`, so run them yourself. `npm run build` and `npm run typecheck` generate the client automatically.
+
+### Default logins (development only)
+
+| Role        | Email                                                                     | Password          |
+| ----------- | ------------------------------------------------------------------------- | ----------------- |
+| Coordinator | `coordinator@examduties.local`                                            | `Coordinator@123` |
+| Staff       | `t001@examduties.local` to `t005@examduties.local` (staff T-001 to T-005) | `Staff@123`       |
+
+To use other values, set `SEED_COORDINATOR_EMAIL`, `SEED_COORDINATOR_PASSWORD` and `SEED_STAFF_PASSWORD` in `apps/api/.env` before the first seed. The seed never changes accounts that already exist.
 
 ## Scripts
 

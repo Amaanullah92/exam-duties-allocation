@@ -1,0 +1,236 @@
+// Database schema for the Exam Duties Allocation System.
+// Times are a date string (YYYY-MM-DD) plus minutes from midnight.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  COORDINATOR
+  STAFF
+}
+
+enum RoomType {
+  CLASSROOM
+  LAB
+  SYNDICATE
+}
+
+enum VersionStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum AssignmentKind {
+  PRIMARY
+  STANDBY
+}
+
+enum AssignmentSource {
+  AUTO
+  MANUAL
+  STANDBY_ACTIVATION
+  CANCELLATION_REPLACEMENT
+}
+
+enum CancellationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ChangeAction {
+  DRAFT_CREATED
+  ALLOCATION_GENERATED
+  ASSIGNMENT_ADDED
+  ASSIGNMENT_REPLACED
+  ASSIGNMENT_REMOVED
+  VERSION_PUBLISHED
+  CANCELLATION_REQUESTED
+  CANCELLATION_APPROVED
+  CANCELLATION_REJECTED
+  STANDBY_ACTIVATED
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  role         Role
+  createdAt    DateTime @default(now())
+
+  staff                Staff?
+  createdVersions      RosterVersion[]       @relation("VersionCreatedBy")
+  publishedVersions    RosterVersion[]       @relation("VersionPublishedBy")
+  decidedCancellations CancellationRequest[]
+  changeLogs           ChangeLog[]
+}
+
+model Staff {
+  id          Int     @id @default(autoincrement())
+  userId      Int     @unique
+  code        String  @unique
+  name        String
+  designation String
+  department  String
+  maxDuties   Int     @default(8)
+  maxPerDay   Int     @default(2)
+  active      Boolean @default(true)
+
+  user                 User                  @relation(fields: [userId], references: [id])
+  unavailability       Unavailability[]
+  assignments          Assignment[]
+  cancellationRequests CancellationRequest[] @relation("RequestedBy")
+  replacementFor       CancellationRequest[] @relation("ReplacementStaff")
+  notifications        Notification[]
+}
+
+model Unavailability {
+  id       Int     @id @default(autoincrement())
+  staffId  Int
+  date     String
+  startMin Int
+  endMin   Int
+  note     String?
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId, date])
+}
+
+model Room {
+  id       Int      @id @default(autoincrement())
+  name     String   @unique
+  type     RoomType
+  capacity Int?
+
+  sessionRooms SessionRoom[]
+}
+
+model ExamSession {
+  id           Int     @id @default(autoincrement())
+  date         String
+  startMin     Int
+  endMin       Int
+  label        String?
+  standbyCount Int     @default(1)
+
+  sessionRooms SessionRoom[]
+  assignments  Assignment[]
+
+  @@unique([date, startMin, endMin])
+}
+
+model SessionRoom {
+  id               Int    @id @default(autoincrement())
+  sessionId        Int
+  roomId           Int
+  courseCode       String
+  courseTitle      String
+  requiredOverride Int?
+
+  session     ExamSession  @relation(fields: [sessionId], references: [id])
+  room        Room         @relation(fields: [roomId], references: [id])
+  assignments Assignment[]
+
+  @@unique([sessionId, roomId])
+  @@index([roomId])
+}
+
+model RosterVersion {
+  id            Int           @id @default(autoincrement())
+  versionNo     Int           @unique
+  status        VersionStatus
+  basedOnId     Int?
+  createdById   Int
+  createdAt     DateTime      @default(now())
+  publishedById Int?
+  publishedAt   DateTime?
+  snapshot      Json?
+
+  basedOn       RosterVersion?  @relation("Revisions", fields: [basedOnId], references: [id])
+  revisions     RosterVersion[] @relation("Revisions")
+  createdBy     User            @relation("VersionCreatedBy", fields: [createdById], references: [id])
+  publishedBy   User?           @relation("VersionPublishedBy", fields: [publishedById], references: [id])
+  assignments   Assignment[]
+  changeLogs    ChangeLog[]
+  notifications Notification[]
+}
+
+model Assignment {
+  id            Int              @id @default(autoincrement())
+  versionId     Int
+  staffId       Int
+  sessionId     Int
+  sessionRoomId Int?
+  kind          AssignmentKind
+  source        AssignmentSource
+
+  version              RosterVersion         @relation(fields: [versionId], references: [id])
+  staff                Staff                 @relation(fields: [staffId], references: [id])
+  session              ExamSession           @relation(fields: [sessionId], references: [id])
+  sessionRoom          SessionRoom?          @relation(fields: [sessionRoomId], references: [id])
+  cancellationRequests CancellationRequest[]
+
+  @@unique([versionId, staffId, sessionId])
+  @@index([versionId, sessionId])
+  @@index([staffId])
+  @@index([sessionId])
+  @@index([sessionRoomId])
+}
+
+model CancellationRequest {
+  id                 Int                @id @default(autoincrement())
+  assignmentId       Int
+  staffId            Int
+  reason             String
+  status             CancellationStatus @default(PENDING)
+  createdAt          DateTime           @default(now())
+  decidedById        Int?
+  decidedAt          DateTime?
+  replacementStaffId Int?
+
+  assignment       Assignment @relation(fields: [assignmentId], references: [id])
+  staff            Staff      @relation("RequestedBy", fields: [staffId], references: [id])
+  decidedBy        User?      @relation(fields: [decidedById], references: [id])
+  replacementStaff Staff?     @relation("ReplacementStaff", fields: [replacementStaffId], references: [id])
+
+  @@index([status])
+  @@index([staffId])
+  @@index([assignmentId])
+}
+
+model ChangeLog {
+  id        Int          @id @default(autoincrement())
+  actorId   Int
+  at        DateTime     @default(now())
+  action    ChangeAction
+  versionId Int?
+  details   Json
+
+  actor   User           @relation(fields: [actorId], references: [id])
+  version RosterVersion? @relation(fields: [versionId], references: [id])
+
+  @@index([at])
+  @@index([versionId])
+}
+
+model Notification {
+  id        Int       @id @default(autoincrement())
+  staffId   Int
+  versionId Int?
+  message   String
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  staff   Staff          @relation(fields: [staffId], references: [id])
+  version RosterVersion? @relation(fields: [versionId], references: [id])
+
+  @@index([staffId, createdAt])
+}

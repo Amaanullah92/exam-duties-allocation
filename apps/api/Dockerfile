@@ -17,6 +17,7 @@ FROM deps AS build
 COPY tsconfig.base.json ./
 COPY packages/engine packages/engine
 COPY apps/api apps/api
+# The api build runs prisma generate first; no database is needed at build time.
 RUN npm run build -w packages/engine && npm run build -w apps/api
 
 FROM base AS runner
@@ -24,6 +25,9 @@ ENV NODE_ENV=production
 RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --workspace packages/engine --workspace apps/api
 COPY --from=build /repo/packages/engine/dist packages/engine/dist
 COPY --from=build /repo/apps/api/dist apps/api/dist
+COPY apps/api/prisma.config.ts apps/api/
+COPY apps/api/prisma apps/api/prisma
 USER node
 EXPOSE 4000
-CMD ["node", "apps/api/dist/index.js"]
+# Apply pending migrations (DATABASE_URL comes from compose), then start the server.
+CMD ["sh", "-c", "npm run db:deploy -w apps/api && exec node apps/api/dist/index.js"]
