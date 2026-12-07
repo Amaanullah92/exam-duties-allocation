@@ -1,8 +1,20 @@
+'use client';
+
+// Start page: sends the visitor to login, or to the home page for their role.
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import { FullPageLoader } from '@/components/auth/RoleGuard';
+import { homeFor, useAuth } from '@/lib/auth';
+
+/** Redirects based on the current session; shows a loader while it is checked. */
 export default function HomePage() {
-  return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
-      <h1 className="text-2xl font-semibold">Exam Duties Allocation System</h1>
-      <p className="mt-2 text-slate-600">Setup complete. Screens are added per module.</p>
-    </main>
-  );
+  const router = useRouter();
+  const { user, status } = useAuth();
+
+  useEffect(() => {
+    if (status === 'anonymous') router.replace('/login');
+    else if (status === 'authenticated' && user) router.replace(homeFor(user.role));
+  }, [status, user, router]);
+
+  return <FullPageLoader />;
 }
