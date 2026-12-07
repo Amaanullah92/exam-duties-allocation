@@ -95,6 +95,8 @@ docker-compose.yml
 
 Data is kept in the `pgdata` Docker volume across restarts. `docker compose down -v` deletes it.
 
+6. Open http://localhost:3000/login and sign in with one of the [default logins](#default-logins-development-only).
+
 ## Database
 
 The schema lives in `apps/api/prisma/schema.prisma` and migrations in `apps/api/prisma/migrations`. Prisma reads its settings from `apps/api/prisma.config.ts` and the database URL from `apps/api/.env`.
@@ -119,6 +121,44 @@ Run `db:generate` again after pulling a schema change. Prisma 7 does not generat
 | Staff       | `t001@examduties.local` to `t005@examduties.local` (staff T-001 to T-005) | `Staff@123`       |
 
 To use other values, set `SEED_COORDINATOR_EMAIL`, `SEED_COORDINATOR_PASSWORD` and `SEED_STAFF_PASSWORD` in `apps/api/.env` before the first seed. The seed never changes accounts that already exist.
+
+## Authentication
+
+There are two roles. The **coordinator** (one seeded account) manages everything; **staff** see their own duties. Staff accounts are created by the coordinator when adding a staff member.
+
+### Login flow
+
+1. The login page sends `POST /api/auth/login` with `{ email, password }`.
+2. The API checks the password with bcrypt. A wrong password and an unknown email get the same `401 INVALID_CREDENTIALS` response, so the API never reveals which emails exist. A deactivated staff account gets `403 ACCOUNT_INACTIVE`.
+3. On success the API returns a JWT (valid for 8 hours) and the user. The token carries `userId`, `role` and `staffId` (`null` for the coordinator).
+4. The web app stores the token in the browser and sends it on every request as `Authorization: Bearer <token>`.
+5. When the app opens, it calls `GET /api/auth/me` to load the user, then sends coordinators to `/coordinator` and staff to `/staff`. Logging out removes the token.
+6. If the API answers `401` (token missing, invalid or expired), the app removes the token and returns to the login page.
+
+The redirects in the web app only decide which screens to show. Real security is in the API: every protected route uses the `requireAuth` and `requireRole` middleware.
+
+| Status | Meaning                                                                           |
+| ------ | --------------------------------------------------------------------------------- |
+| `401`  | Not logged in: no token, or the token is invalid or expired                       |
+| `403`  | Logged in, but the role is not allowed (for example staff on a coordinator route) |
+
+Every error has the same shape: `{ "error": { "code", "message", "details"? } }`.
+
+### Trying the role checks
+
+`GET /api/auth/check/coordinator` and `GET /api/auth/check/staff` are small demo routes that only one role may call.
+
+```bash
+# Log in as staff and copy the token from the response
+curl -X POST http://localhost:4000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"t001@examduties.local","password":"Staff@123"}'
+
+curl http://localhost:4000/api/auth/check/coordinator -H "Authorization: Bearer <token>"   # 403
+curl http://localhost:4000/api/auth/check/staff -H "Authorization: Bearer <token>"         # 200
+```
+
+The seeded logins are listed under [Default logins](#default-logins-development-only).
 
 ## Scripts
 

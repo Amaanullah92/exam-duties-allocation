@@ -1,0 +1,25 @@
+// Builds the Express app. Kept separate from listen() so tests can use it with Supertest.
+import cors from 'cors';
+import express from 'express';
+import { authRouter } from '../modules/auth/auth.routes';
+import { config } from './config';
+import { errorHandler, notFoundHandler } from './errors';
+
+/** Creates the app with middleware, all module routers, and the error handlers last. */
+export function createApp() {
+  const app = express();
+  app.use(cors({ origin: config.CORS_ORIGIN }));
+  app.use(express.json());
+
+  // Health check: lets Docker and developers confirm the API is up.
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
+
+  // Each module mounts its router here.
+  app.use('/api/auth', authRouter);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return app;
+}
