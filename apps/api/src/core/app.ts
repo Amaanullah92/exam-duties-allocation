@@ -2,6 +2,7 @@
 import cors from 'cors';
 import express from 'express';
 import { authRouter } from '../modules/auth/auth.routes';
+import { roomsRouter, sessionsRouter, staffRouter } from '../modules/masterdata/masterdata.routes';
 import { config } from './config';
 import { errorHandler, notFoundHandler } from './errors';
 
@@ -18,6 +19,9 @@ export function createApp() {
 
   // Each module mounts its router here.
   app.use('/api/auth', authRouter);
+  app.use('/api/staff', staffRouter);
+  app.use('/api/rooms', roomsRouter);
+  app.use('/api/sessions', sessionsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
