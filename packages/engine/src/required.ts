@@ -1,5 +1,7 @@
 // How many invigilators a session room needs (FR-05, BR-05).
-import type { RoomType } from '../../generated/prisma/enums';
+
+/** Room types; the same values as the RoomType enum in the database schema. */
+export type RoomType = 'CLASSROOM' | 'LAB' | 'SYNDICATE';
 
 /** Invigilators needed by room type when the session room has no override. */
 export const DEFAULT_REQUIRED: Record<RoomType, number> = {

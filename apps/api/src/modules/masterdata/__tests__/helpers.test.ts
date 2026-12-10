@@ -1,24 +1,6 @@
-// Unit tests for the small master data helpers: required count, date check, duplicate errors.
+// Unit tests for the small master data helpers: date check, duplicate errors.
 import { isRealDate } from '../common.schemas';
 import { conflictIfDuplicate, isUniqueViolation } from '../db-errors';
-import { DEFAULT_REQUIRED, requiredFor } from '../required';
-
-describe('requiredFor', () => {
-  it('uses the room type default when there is no override', () => {
-    expect(requiredFor(null, 'CLASSROOM')).toBe(1);
-    expect(requiredFor(null, 'LAB')).toBe(2);
-    expect(requiredFor(null, 'SYNDICATE')).toBe(2);
-  });
-
-  it('uses the override when one is set', () => {
-    expect(requiredFor(1, 'SYNDICATE')).toBe(1);
-    expect(requiredFor(3, 'CLASSROOM')).toBe(3);
-  });
-
-  it('matches the defaults in the PRD', () => {
-    expect(DEFAULT_REQUIRED).toEqual({ CLASSROOM: 1, LAB: 2, SYNDICATE: 2 });
-  });
-});
 
 describe('isRealDate', () => {
   it.each(['2027-01-11', '2028-02-29', '2027-12-31'])('accepts %s', (date) => {

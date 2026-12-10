@@ -1,9 +1,9 @@
 // Room logic: list, create, update, and delete only when no session uses the room.
+import { DEFAULT_REQUIRED } from '@exam-duties/engine';
 import type { Room } from '../../generated/prisma/client';
 import { conflict, notFound } from '../../core/errors';
 import { prisma } from '../../core/prisma';
 import { conflictIfDuplicate } from './db-errors';
-import { DEFAULT_REQUIRED } from './required';
 import type { CreateRoomInput, UpdateRoomInput } from './rooms.schemas';
 
 /** A room plus how many invigilators its type needs by default. */

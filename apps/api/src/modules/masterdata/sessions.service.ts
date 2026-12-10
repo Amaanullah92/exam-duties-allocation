@@ -1,11 +1,11 @@
 // Exam session and session room logic. A session is one time slot; a session room is one
 // room used in that slot, with its course and how many invigilators it needs.
+import { requiredFor } from '@exam-duties/engine';
 import type { Prisma, Room } from '../../generated/prisma/client';
 import { badRequest, conflict, notFound } from '../../core/errors';
 import { prisma } from '../../core/prisma';
 import { assertEndAfterStart } from './common.schemas';
 import { conflictIfDuplicate } from './db-errors';
-import { requiredFor } from './required';
 import type {
   CreateSessionInput,
   CreateSessionRoomInput,
