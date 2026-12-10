@@ -1,5 +1,5 @@
 // suggestReplacements: eligible staff for a seat that needs a new person (cancellation, standby activation).
-import { checkEligibility } from './eligibility';
+import { checkCandidate } from './candidate';
 import { compareLoad, staffLoad } from './load';
 import type { Candidate, ReplacementContext, Target } from './types';
 
@@ -15,24 +15,15 @@ export function suggestReplacements(
   const candidates: Candidate[] = [];
   for (const staff of ctx.staff) {
     if (staff.id === excludeStaffId) continue;
-    const ownStandby =
-      target.kind === 'PRIMARY'
-        ? ctx.assignments.find(
-            (a) =>
-              a.staffId === staff.id && a.kind === 'STANDBY' && a.sessionId === target.sessionId,
-          )
-        : undefined;
-    // Activation replaces the standby row, so it must not count as an overlap with itself.
-    const assignments = ownStandby
-      ? ctx.assignments.filter((a) => a !== ownStandby)
-      : ctx.assignments;
-    if (!checkEligibility(staff, target, { sessions: ctx.sessions, assignments }).ok) continue;
+    const check = checkCandidate(staff, target, ctx);
+    if (!check.ok) continue;
 
-    const load = staffLoad(staff.id, assignments, ctx.sessions);
+    // Standby rows do not count toward load (BR-09), so the full list gives the same totals.
+    const load = staffLoad(staff.id, ctx.assignments, ctx.sessions);
     candidates.push({
       staffId: staff.id,
       code: staff.code,
-      isStandby: ownStandby !== undefined,
+      isStandby: check.ownStandby !== null,
       hours: load.hours,
       duties: load.duties,
     });
