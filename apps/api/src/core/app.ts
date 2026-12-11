@@ -1,6 +1,7 @@
 // Builds the Express app. Kept separate from listen() so tests can use it with Supertest.
 import cors from 'cors';
 import express from 'express';
+import { draftRouter } from '../modules/allocation/allocation.routes';
 import { authRouter } from '../modules/auth/auth.routes';
 import { roomsRouter, sessionsRouter, staffRouter } from '../modules/masterdata/masterdata.routes';
 import { config } from './config';
@@ -22,6 +23,7 @@ export function createApp() {
   app.use('/api/staff', staffRouter);
   app.use('/api/rooms', roomsRouter);
   app.use('/api/sessions', sessionsRouter);
+  app.use('/api/rosters/draft', draftRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
