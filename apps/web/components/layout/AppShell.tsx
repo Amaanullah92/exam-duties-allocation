@@ -6,8 +6,8 @@ import { usePathname } from 'next/navigation';
 import { Badge, Button, cn } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 
-/** One sidebar link. */
-export type NavItem = { href: string; label: string };
+/** One sidebar link. `badge` shows a count pill when above 0 (e.g. unread notifications). */
+export type NavItem = { href: string; label: string; badge?: number };
 
 type AppShellProps = {
   nav: NavItem[];
@@ -48,6 +48,7 @@ export function AppShell({ nav, rootHref, children }: AppShellProps) {
               )}
             >
               {item.label}
+              {!!item.badge && <NavBadge count={item.badge} />}
             </Link>
           ))}
         </nav>
@@ -73,6 +74,18 @@ export function AppShell({ nav, rootHref, children }: AppShellProps) {
         <main className="flex-1 px-6 py-6 lg:px-8">{children}</main>
       </div>
     </div>
+  );
+}
+
+/** Count pill at the right of a sidebar link; very large counts show as "99+". */
+function NavBadge({ count }: { count: number }) {
+  return (
+    <span
+      className="float-right rounded-full bg-indigo-600 px-1.5 text-xs leading-5 font-semibold text-white"
+      aria-label={`${count} unread`}
+    >
+      {count > 99 ? '99+' : count}
+    </span>
   );
 }
 

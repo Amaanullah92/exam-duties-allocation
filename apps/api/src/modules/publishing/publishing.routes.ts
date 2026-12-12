@@ -2,6 +2,7 @@
 // /api/rosters/draft/* belongs to the allocation module and is mounted before this router.
 import { Router } from 'express';
 import { requireAuth, requireRole } from '../../core/auth';
+import { notifyStaff } from '../../core/socket';
 import { validate } from '../../core/validate';
 import { idParams, type IdParams } from '../masterdata/common.schemas';
 import { listChangeLog } from './changelog.service';
@@ -21,9 +22,15 @@ rostersRouter.get('/', async (_req, res) => {
   res.json(await listVersions());
 });
 
-/** POST /publish: freeze the draft into a published version. */
+/** POST /publish: freeze the draft into a published version and tell the affected staff live. */
 rostersRouter.post('/publish', async (req, res) => {
-  res.json(await publish(req.user!.userId));
+  const result = await publish(req.user!.userId);
+  // publish() has committed, so nobody is told about a version that was rolled back.
+  notifyStaff(result.changedStaffIds, {
+    versionNo: result.version.versionNo,
+    message: `Roster version ${result.version.versionNo} is published. Your duties changed.`,
+  });
+  res.json(result);
 });
 
 /** POST /revise: start a new draft from the latest published version. */
