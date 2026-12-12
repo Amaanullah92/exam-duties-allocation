@@ -4,6 +4,7 @@ import express from 'express';
 import { draftRouter } from '../modules/allocation/allocation.routes';
 import { authRouter } from '../modules/auth/auth.routes';
 import { roomsRouter, sessionsRouter, staffRouter } from '../modules/masterdata/masterdata.routes';
+import { changelogRouter, rostersRouter } from '../modules/publishing/publishing.routes';
 import { config } from './config';
 import { errorHandler, notFoundHandler } from './errors';
 
@@ -24,6 +25,9 @@ export function createApp() {
   app.use('/api/rooms', roomsRouter);
   app.use('/api/sessions', sessionsRouter);
   app.use('/api/rosters/draft', draftRouter);
+  // After the draft router: /rosters/draft/* is allocation, the rest of /rosters/* is publishing.
+  app.use('/api/rosters', rostersRouter);
+  app.use('/api/changelog', changelogRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

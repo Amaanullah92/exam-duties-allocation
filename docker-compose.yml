@@ -26,6 +26,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me}
       PORT: 4000
       CORS_ORIGIN: http://localhost:3000
+      # Same local time as the laptops, so change log date filters mean the same day everywhere.
+      TZ: Asia/Karachi
     ports:
       - '4000:4000'
     depends_on:
