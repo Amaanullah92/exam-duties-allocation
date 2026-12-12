@@ -5,6 +5,7 @@ import {
   Card,
   CardHeader,
   CardTitle,
+  ConfirmButton,
   Table,
   TBody,
   TD,
@@ -14,7 +15,6 @@ import {
 } from '@/components/ui';
 import type { AssignmentView, ConflictRow } from '@/lib/draft-roster';
 import { formatDate, formatTimeRange } from '@/lib/time';
-import { ConfirmButton } from './ConfirmButton';
 import { ReasonList } from './ReasonList';
 
 type ConflictsPanelProps = {

@@ -1,7 +1,6 @@
 // Page title for the draft roster: version number, status and the two Generate actions.
-import { Badge, Button, PageHeader } from '@/components/ui';
+import { Badge, Button, ConfirmButton, PageHeader } from '@/components/ui';
 import type { DraftResponse } from '@/lib/draft-roster';
-import { ConfirmButton } from './ConfirmButton';
 
 type DraftHeaderProps = {
   version: DraftResponse['version'] | null;
