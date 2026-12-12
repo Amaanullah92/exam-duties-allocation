@@ -2,7 +2,7 @@
 
 // A button that asks "Are you sure?" inline before doing something that cannot be undone.
 import { useState } from 'react';
-import { Button } from '@/components/ui';
+import { Button } from './Button';
 
 type ConfirmButtonProps = {
   label: string;
