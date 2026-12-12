@@ -8,5 +8,6 @@ export { ConfirmButton } from './ConfirmButton';
 export { FieldError, Input } from './Input';
 export { Label } from './Label';
 export { PageHeader } from './PageHeader';
+export { SidePanel } from './SidePanel';
 export { Spinner } from './Spinner';
 export { Table, TBody, TD, TH, THead, TR } from './Table';
