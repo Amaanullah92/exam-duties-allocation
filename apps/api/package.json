@@ -7,12 +7,15 @@
     "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
     "build": "prisma generate && tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
-    "typecheck": "prisma generate && tsc --noEmit",
+    "typecheck": "prisma generate && tsc --noEmit && tsc -p tsconfig.seed.json",
     "test": "prisma generate && jest --passWithNoTests",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "db:seed:demo": "tsx prisma/seed-demo.ts",
+    "db:demo:shortage": "tsx prisma/demo-shortage.ts",
+    "db:seed:perf": "tsx prisma/seed-perf.ts",
     "db:studio": "prisma studio"
   },
   "dependencies": {
