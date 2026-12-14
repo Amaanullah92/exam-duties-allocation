@@ -101,13 +101,16 @@ Data is kept in the `pgdata` Docker volume across restarts. `docker compose down
 
 The schema lives in `apps/api/prisma/schema.prisma` and migrations in `apps/api/prisma/migrations`. Prisma reads its settings from `apps/api/prisma.config.ts` and the database URL from `apps/api/.env`.
 
-| Command                           | What it does                                                            |
-| --------------------------------- | ----------------------------------------------------------------------- |
-| `npm run db:generate -w apps/api` | Generate the Prisma client into `apps/api/src/generated` (gitignored)   |
-| `npm run db:migrate -w apps/api`  | Apply migrations in development; after a schema edit, creates a new one |
-| `npm run db:deploy -w apps/api`   | Apply pending migrations only (used by Docker on start)                 |
-| `npm run db:seed -w apps/api`     | Load base data (1 coordinator, 5 staff, 4 rooms, 3 sessions)            |
-| `npm run db:studio -w apps/api`   | Browse the data in Prisma Studio                                        |
+| Command                                | What it does                                                              |
+| -------------------------------------- | ------------------------------------------------------------------------- |
+| `npm run db:generate -w apps/api`      | Generate the Prisma client into `apps/api/src/generated` (gitignored)     |
+| `npm run db:migrate -w apps/api`       | Apply migrations in development; after a schema edit, creates a new one   |
+| `npm run db:deploy -w apps/api`        | Apply pending migrations only (used by Docker on start)                   |
+| `npm run db:seed -w apps/api`          | Load base data (1 coordinator, 5 staff, 4 rooms, 3 sessions)              |
+| `npm run db:seed:demo -w apps/api`     | Load the demo dataset into an empty database (see below)                  |
+| `npm run db:demo:shortage -w apps/api` | Demo add-on: make most staff unavailable on Day 4 so vacancies appear     |
+| `npm run db:seed:perf -w apps/api`     | Load the performance dataset into an empty, separate database (see below) |
+| `npm run db:studio -w apps/api`        | Browse the data in Prisma Studio                                          |
 
 The `npx` form also works, for example `npx -w apps/api prisma migrate dev`.
 
@@ -121,6 +124,32 @@ Run `db:generate` again after pulling a schema change. Prisma 7 does not generat
 | Staff       | `t001@examduties.local` to `t005@examduties.local` (staff T-001 to T-005) | `Staff@123`       |
 
 To use other values, set `SEED_COORDINATOR_EMAIL`, `SEED_COORDINATOR_PASSWORD` and `SEED_STAFF_PASSWORD` in `apps/api/.env` before the first seed. The seed never changes accounts that already exist.
+
+### Demo and performance data
+
+The demo and performance seeds need an **empty** database. They refuse to run if the database already has users, sessions or roster versions, so they can never overwrite a roster. Build the engine first (`npm run build -w packages/engine`, or `npm run dev`, which does it).
+
+**Demo data** (30 staff, 28 of them active, 10 rooms, 8 exam sessions over 11 to 14 Jan 2027, 49 invigilator seats and 11 standby positions, unavailability given as whole days, one time range and some sessions):
+
+```bash
+npx -w apps/api prisma migrate reset     # wipes the database in apps/api/.env and re-applies migrations
+npm run db:seed:demo -w apps/api
+```
+
+Logins: `coordinator@examduties.local` / `Coordinator@123`, and staff `t001@examduties.local` to `t030@examduties.local` / `Staff@123` (T-029 and T-030 are inactive). As coordinator, open Draft roster and click Generate: every seat is filled.
+
+To show vacancies afterwards, run `npm run db:demo:shortage -w apps/api`. It only adds unavailability on 14 Jan. Then, as coordinator, revise the roster if it is published, and click **Reset and generate**. The vacancies panel lists the open seats and how many staff failed each rule.
+
+**Performance data** (100 staff, 15 rooms, 40 sessions with all 15 rooms each: 600 session rooms, 760 seats, 40 standby positions). Load it into its own database, `exam_duties_perf`, so your normal data stays as it is:
+
+```bash
+docker compose exec db createdb -U exam exam_duties_perf
+DATABASE_URL=postgresql://exam:exam@localhost:5432/exam_duties_perf npm run db:deploy -w apps/api
+DATABASE_URL=postgresql://exam:exam@localhost:5432/exam_duties_perf npm run db:seed:perf -w apps/api
+DATABASE_URL=postgresql://exam:exam@localhost:5432/exam_duties_perf npm run dev -w apps/api
+```
+
+PowerShell: run `$env:DATABASE_URL = "postgresql://exam:exam@localhost:5432/exam_duties_perf"` once, then the same npm commands without the prefix. Run `Remove-Item Env:DATABASE_URL` when you are done. A `DATABASE_URL` set in the shell takes priority over `apps/api/.env`. Log in as coordinator against that API and click Generate; the API answer includes how many assignments were created.
 
 ## Authentication
 
