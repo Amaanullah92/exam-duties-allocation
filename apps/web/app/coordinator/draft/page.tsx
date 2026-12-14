@@ -198,7 +198,13 @@ export default function DraftRosterPage() {
 
   return (
     <div className="space-y-6">
-      <DraftHeader version={draft?.version ?? null} generating={generating} onGenerate={generate} />
+      <DraftHeader
+        version={draft?.version ?? null}
+        generating={generating}
+        onGenerate={generate}
+        summary={view?.summary ?? null}
+        onPublished={reload}
+      />
 
       {showNotice && notice && (
         <Alert tone={notice.tone}>

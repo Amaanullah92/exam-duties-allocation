@@ -1,7 +1,8 @@
-// zod schemas for the publishing routes: the change log filters and pagination.
+// zod schemas for the publishing routes: the roster view choice, and the change log filters and pagination.
 import { z } from 'zod';
 import { ChangeAction } from '../../generated/prisma/enums';
 import { dateField, pathIdField } from '../masterdata/common.schemas';
+import { ROSTER_VIEWS } from './roster-view';
 
 /** Rows per change log page when the client does not ask for a size. */
 export const DEFAULT_PAGE_SIZE = 20;
@@ -33,3 +34,9 @@ export const changeLogQuerySchema = z
     message: 'The end date must be on or after the start date',
   });
 export type ChangeLogQuery = z.infer<typeof changeLogQuerySchema>;
+
+/** GET /rosters/:id/view: which grouping to return; by staff when not given. */
+export const rosterViewQuerySchema = z.object({
+  by: z.enum(ROSTER_VIEWS, { error: 'View must be staff, date or room' }).default('staff'),
+});
+export type RosterViewQuery = z.infer<typeof rosterViewQuerySchema>;

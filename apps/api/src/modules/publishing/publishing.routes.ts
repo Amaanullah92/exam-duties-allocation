@@ -7,9 +7,14 @@ import { validate } from '../../core/validate';
 import { idParams, type IdParams } from '../masterdata/common.schemas';
 import { listChangeLog } from './changelog.service';
 import { publish } from './publish.service';
-import { changeLogQuerySchema, type ChangeLogQuery } from './publishing.schemas';
+import {
+  changeLogQuerySchema,
+  rosterViewQuerySchema,
+  type ChangeLogQuery,
+  type RosterViewQuery,
+} from './publishing.schemas';
 import { revise } from './revise.service';
-import { getVersion, listVersions, listVersionVacancies } from './versions.service';
+import { getRosterView, getVersion, listVersions, listVersionVacancies } from './versions.service';
 
 /** Router mounted at /api/rosters in core/app.ts, after the draft router. */
 export const rostersRouter = Router();
@@ -43,6 +48,17 @@ rostersRouter.get('/:id', validate({ params: idParams }), async (req, res) => {
   const { id } = req.params as unknown as IdParams;
   res.json(await getVersion(id));
 });
+
+/** GET /:id/view?by=staff|date|room: one version grouped for the roster views and exports. */
+rostersRouter.get(
+  '/:id/view',
+  validate({ params: idParams, query: rosterViewQuerySchema }),
+  async (req, res) => {
+    const { id } = req.params as unknown as IdParams;
+    const { by } = req.query as unknown as RosterViewQuery;
+    res.json(await getRosterView(id, by));
+  },
+);
 
 /** GET /:id/vacancies: open seats and standby positions of one version. */
 rostersRouter.get('/:id/vacancies', validate({ params: idParams }), async (req, res) => {
