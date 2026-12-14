@@ -10,7 +10,7 @@ export function RoomView({ groups, standby }: RoomViewProps) {
   return (
     <div className="space-y-4">
       {groups.map(({ room, slots }) => (
-        <Card key={room.id}>
+        <Card key={room.id} data-print-group>
           <CardHeader>
             <CardTitle>{room.name}</CardTitle>
           </CardHeader>
@@ -41,7 +41,7 @@ export function RoomView({ groups, standby }: RoomViewProps) {
       ))}
 
       {standby.length > 0 && (
-        <Card>
+        <Card data-print-group>
           <CardHeader>
             <CardTitle>Standby</CardTitle>
             <p className="text-sm text-slate-500">On call for the whole session, not one room.</p>

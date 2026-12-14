@@ -18,6 +18,7 @@ const routes: [Method, string][] = [
   ['get', '/api/rosters/1'],
   ['get', '/api/rosters/1/vacancies'],
   ['get', '/api/rosters/1/view?by=staff'],
+  ['get', '/api/rosters/1/export?format=pdf&by=staff'],
   ['get', '/api/changelog'],
 ];
 
