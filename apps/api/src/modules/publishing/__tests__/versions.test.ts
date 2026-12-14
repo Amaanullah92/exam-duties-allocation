@@ -1,4 +1,4 @@
-// GET /api/rosters, /api/rosters/:id and /api/rosters/:id/vacancies: the versions list, published
+// GET /api/rosters, /api/rosters/:id, /:id/view and /:id/vacancies: the versions list, published
 // versions read from the snapshot, drafts read live, and 404 for unknown ids.
 import request from 'supertest';
 import { createApp } from '../../../core/app';
@@ -139,6 +139,72 @@ describe('GET /api/rosters/:id/vacancies', () => {
     useWorld(db, { versions: [], rows: [] });
 
     const res = await get('/api/rosters/77/vacancies');
+
+    expect(res.status).toBe(404);
+  });
+});
+
+describe('GET /api/rosters/:id/view', () => {
+  it('groups a published version from its snapshot, by staff when no view is given', async () => {
+    useWorld(db, { versions: [v1WithSnapshot], rows: fullRoster(V1_ID) });
+
+    const res = await get(`/api/rosters/${V1_ID}/view`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.by).toBe('staff');
+    expect(res.body.counts).toEqual(frozenCounts);
+    // The frozen names prove the snapshot was used, not the live tables.
+    expect(res.body.groups).toEqual([
+      expect.objectContaining({
+        staff: { id: 1, code: 'T-001', name: 'Old Name' },
+        dutyCount: 1,
+        hours: 3,
+        standbyCount: 0,
+      }),
+    ]);
+    expect(db.assignment.findMany).not.toHaveBeenCalled();
+  });
+
+  it.each(['date', 'room'])('returns the %s view', async (by) => {
+    useWorld(db, { versions: [v1WithSnapshot], rows: [] });
+
+    const res = await get(`/api/rosters/${V1_ID}/view?by=${by}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.by).toBe(by);
+    expect(res.body.groups).toHaveLength(1);
+  });
+
+  it('groups a draft live from its assignments', async () => {
+    useWorld(db, { versions: [publishedV1, draftV2], rows: fullRoster(V2_ID) });
+
+    const res = await get(`/api/rosters/${V2_ID}/view?by=staff`);
+
+    expect(res.status).toBe(200);
+    // T-001 has two 3 h / 2 h seats; T-004 is only on standby, which does not count.
+    expect(res.body.groups[0]).toMatchObject({ staff: { code: 'T-001' }, dutyCount: 2 });
+    expect(res.body.groups[3]).toMatchObject({
+      staff: { code: 'T-004' },
+      dutyCount: 0,
+      hours: 0,
+      standbyCount: 1,
+    });
+  });
+
+  it('returns 400 for an unknown view', async () => {
+    const res = await get(`/api/rosters/${V1_ID}/view?by=course`);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(res.body.error.message + JSON.stringify(res.body.error.details)).toContain(
+      'View must be staff, date or room',
+    );
+  });
+
+  it('returns 404 for an unknown version', async () => {
+    useWorld(db, { versions: [], rows: [] });
+
+    const res = await get('/api/rosters/77/view?by=date');
 
     expect(res.status).toBe(404);
   });

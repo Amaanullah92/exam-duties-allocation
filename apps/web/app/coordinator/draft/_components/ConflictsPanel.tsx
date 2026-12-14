@@ -32,7 +32,8 @@ export function ConflictsPanel({
   onRemove,
 }: ConflictsPanelProps) {
   return (
-    <Card className="border-red-200">
+    // The id lets the publish refusal link here.
+    <Card id="conflicts" className="scroll-mt-4 border-red-200">
       <CardHeader className="bg-red-50/60">
         <CardTitle className="text-red-800">
           Conflicts <Badge tone="danger">{conflicts.length}</Badge>

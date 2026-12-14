@@ -1,4 +1,4 @@
-// Reading roster versions: the versions list, one version's assignments and its vacancies.
+// Reading roster versions: the versions list, one version's assignments, its roster views and its vacancies.
 // Published versions are read from their frozen snapshot; the draft is read live.
 import { prisma } from '../../core/prisma';
 import { versionView } from '../allocation/draft';
@@ -6,6 +6,7 @@ import { loadRosterData } from '../allocation/roster-data';
 import { describeAssignment } from '../allocation/roster-views';
 import { listVacancies } from '../allocation/vacancies.service';
 import { requireVersion } from './immutability';
+import { groupRoster, type RosterViewBy } from './roster-view';
 import { countVacancies, readSnapshot } from './snapshot';
 
 /** Who published a version: the linked staff name, or the email for the coordinator account. */
@@ -69,6 +70,15 @@ export async function getVersion(versionId: number) {
     counts: null,
     assignments: data.assignmentRows.map((row) => describeAssignment(data, row)),
   };
+}
+
+/**
+ * One version grouped by staff, date or room (FR-10). It reads the same assignments as getVersion,
+ * so a published version is grouped from its snapshot. The exports reuse this.
+ */
+export async function getRosterView(versionId: number, by: RosterViewBy) {
+  const { version, counts, assignments } = await getVersion(versionId);
+  return { version, counts, ...groupRoster(assignments, by) };
 }
 
 /** Open seats and standby positions of any version, from the allocation module (404 if unknown). */
