@@ -1,7 +1,8 @@
-// zod schemas for the publishing routes: the roster view choice, and the change log filters and pagination.
+// zod schemas for the publishing routes: the roster view and export choices, and the change log filters and pagination.
 import { z } from 'zod';
 import { ChangeAction } from '../../generated/prisma/enums';
 import { dateField, pathIdField } from '../masterdata/common.schemas';
+import { EXPORT_FORMATS } from './export/file-info';
 import { ROSTER_VIEWS } from './roster-view';
 
 /** Rows per change log page when the client does not ask for a size. */
@@ -40,3 +41,9 @@ export const rosterViewQuerySchema = z.object({
   by: z.enum(ROSTER_VIEWS, { error: 'View must be staff, date or room' }).default('staff'),
 });
 export type RosterViewQuery = z.infer<typeof rosterViewQuerySchema>;
+
+/** GET /rosters/:id/export: the file format (required) and the view, by staff when not given. */
+export const exportQuerySchema = rosterViewQuerySchema.extend({
+  format: z.enum(EXPORT_FORMATS, { error: 'Format must be csv, xlsx or pdf' }),
+});
+export type ExportQuery = z.infer<typeof exportQuerySchema>;

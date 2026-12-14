@@ -20,7 +20,7 @@ export function DateView({ groups }: { groups: DateGroup[] }) {
   return (
     <div className="space-y-4">
       {groups.map((day) => (
-        <Card key={day.date}>
+        <Card key={day.date} data-print-group>
           <CardHeader>
             <CardTitle>{formatDate(day.date)}</CardTitle>
           </CardHeader>

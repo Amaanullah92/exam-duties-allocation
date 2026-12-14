@@ -1,0 +1,58 @@
+/* Print styles for the roster print page. Every rule is inside @media print and starts from
+   .print-page, so other pages look and print as before. The sidebar and top bar are hidden by
+   print:hidden in AppShell. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+
+  /* The app frame's padding would add to the page margin, so it is removed when printing. */
+  main:has(> .print-page) {
+    padding: 0;
+  }
+
+  .print-page {
+    max-width: none;
+    color: #000;
+    font-size: 10pt;
+  }
+
+  /* Plain boxes: no shadows, rounded corners or tinted backgrounds on paper. */
+  .print-page [data-print-group],
+  .print-page .shadow-sm {
+    border-color: #999;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .print-page thead,
+  .print-page tr {
+    background: none;
+  }
+
+  /* Tables must not be cut off by the on-screen sideways scroll. */
+  .print-page .overflow-x-auto {
+    overflow: visible;
+  }
+
+  /* Each date or room starts on a new page; a row is never split across two pages. */
+  .print-page [data-print-group] + [data-print-group] {
+    break-before: page;
+  }
+  .print-page tr {
+    break-inside: avoid;
+  }
+  /* The column headings repeat at the top of every page a long table runs onto. */
+  .print-page thead {
+    display: table-header-group;
+  }
+
+  .print-page th,
+  .print-page td {
+    padding: 4pt 6pt;
+    color: #000;
+  }
+  .print-page th {
+    border-bottom: 1px solid #000;
+  }
+}

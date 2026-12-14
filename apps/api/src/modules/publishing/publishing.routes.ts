@@ -6,11 +6,14 @@ import { notifyStaff } from '../../core/socket';
 import { validate } from '../../core/validate';
 import { idParams, type IdParams } from '../masterdata/common.schemas';
 import { listChangeLog } from './changelog.service';
+import { exportRoster } from './export.service';
 import { publish } from './publish.service';
 import {
   changeLogQuerySchema,
+  exportQuerySchema,
   rosterViewQuerySchema,
   type ChangeLogQuery,
+  type ExportQuery,
   type RosterViewQuery,
 } from './publishing.schemas';
 import { revise } from './revise.service';
@@ -57,6 +60,25 @@ rostersRouter.get(
     const { id } = req.params as unknown as IdParams;
     const { by } = req.query as unknown as RosterViewQuery;
     res.json(await getRosterView(id, by));
+  },
+);
+
+/** GET /:id/export?format=csv|xlsx|pdf&by=staff|date|room: the roster view as a file download. */
+rostersRouter.get(
+  '/:id/export',
+  validate({ params: idParams, query: exportQuerySchema }),
+  async (req, res) => {
+    const { id } = req.params as unknown as IdParams;
+    const { by, format } = req.query as unknown as ExportQuery;
+    const file = await exportRoster(id, by, format);
+    res
+      .type(file.contentType)
+      .attachment(file.fileName)
+      // Exports of a draft change with every edit, so the browser must not reuse an old copy.
+      .set('Cache-Control', 'no-store')
+      // The web app is on another origin; without this its script cannot read the file name.
+      .set('Access-Control-Expose-Headers', 'Content-Disposition')
+      .send(file.body);
   },
 );
 

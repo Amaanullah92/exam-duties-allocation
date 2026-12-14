@@ -1,7 +1,8 @@
 'use client';
 
 // One roster version, read only: a banner, headline counts, the three roster views (by staff,
-// by date, by room) and its vacancies. There are no edit buttons; changes go through Revise.
+// by date, by room) with export and print buttons, and its vacancies. There are no edit buttons;
+// changes go through Revise.
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -15,6 +16,7 @@ import {
   type VersionRow,
 } from '@/lib/publishing';
 import { DateView } from '../_components/DateView';
+import { ExportButtons } from '../_components/ExportButtons';
 import { RoomView } from '../_components/RoomView';
 import { StaffView } from '../_components/StaffView';
 import { StatusBadge } from '../_components/StatusBadge';
@@ -115,6 +117,7 @@ export default function VersionPage() {
           <CountCards loaded={loaded} view={views.staff ?? view} />
 
           <section className="space-y-4">
+            <ExportButtons versionId={id} by={by} />
             <ViewTabs active={by} onChange={setBy} />
             <div id="roster-view-panel" role="tabpanel" aria-label="Roster view">
               {viewError && <Alert tone="error">{viewError}</Alert>}
