@@ -73,6 +73,14 @@ function workload(data: RosterData): WorkloadRow[] {
 }
 
 /**
+ * Rows of a version that break a rule now. Takes any client, so publish and quick revision can
+ * check, inside their transaction, exactly the rows they are about to freeze.
+ */
+export async function listConflicts(db: Db, versionId: number): Promise<ConflictRow[]> {
+  return findConflicts(await loadRosterData(db, versionId));
+}
+
+/**
  * Re-checks every draft row against today's master data. Each row is checked as if it were
  * being added now: the context holds every other row, but not the row itself.
  */
