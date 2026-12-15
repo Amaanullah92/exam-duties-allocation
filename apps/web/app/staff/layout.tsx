@@ -21,6 +21,7 @@ function StaffShell({ children }: { children: React.ReactNode }) {
   const { unreadCount } = useStaffLive();
   const staffNav: NavItem[] = [
     { href: '/staff', label: 'My duties' },
+    { href: '/staff/requests', label: 'My requests' },
     { href: '/staff/notifications', label: 'Notifications', badge: unreadCount },
   ];
   return (

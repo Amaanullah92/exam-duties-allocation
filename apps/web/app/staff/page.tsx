@@ -1,11 +1,13 @@
 'use client';
 
 // My duties: the logged-in staff member's duties in the current published roster, with their
-// duty count and hours. Reloads by itself when a new version changes their duties.
-import { useEffect, useState } from 'react';
+// duty count and hours, and a way to ask for a primary duty to be cancelled. Reloads by itself
+// when a new version changes their duties.
+import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   Badge,
+  Button,
   Card,
   CardContent,
   PageHeader,
@@ -19,27 +21,43 @@ import {
 } from '@/components/ui';
 import { apiFetch, errorMessage } from '@/lib/api';
 import {
+  canRequestCancellation,
+  pendingByAssignment,
+  type MyCancellation,
+} from '@/lib/cancellations';
+import {
   dutyCourse,
   dutyKindLabel,
   dutyPlace,
   localDateAndTime,
+  type MyDuty,
   type MyDutiesResponse,
 } from '@/lib/my-duties';
 import { formatDate, formatHours, formatTimeRange } from '@/lib/time';
+import { RequestCancellationPanel } from './_components/RequestCancellationPanel';
 import { useStaffLive } from './_components/StaffLiveProvider';
 
 /** The staff member's own published duties. */
 export default function MyDutiesPage() {
   const { revision } = useStaffLive();
   const [data, setData] = useState<MyDutiesResponse | null>(null);
+  const [requests, setRequests] = useState<MyCancellation[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState<MyDuty | null>(null);
+  const [sent, setSent] = useState(false);
+  // Goes up after a request is sent, so the pending badges reload.
+  const [requestsVersion, setRequestsVersion] = useState(0);
 
   useEffect(() => {
     let active = true;
-    apiFetch<MyDutiesResponse>('/me/duties')
-      .then((result) => {
+    Promise.all([
+      apiFetch<MyDutiesResponse>('/me/duties'),
+      apiFetch<MyCancellation[]>('/me/cancellations'),
+    ])
+      .then(([duties, mine]) => {
         if (!active) return;
-        setData(result);
+        setData(duties);
+        setRequests(mine);
         setError(null);
       })
       .catch((err) => active && setError(errorMessage(err)));
@@ -47,7 +65,14 @@ export default function MyDutiesPage() {
     return () => {
       active = false;
     };
-  }, [revision]);
+  }, [revision, requestsVersion]);
+
+  const closePanel = useCallback(() => setAsking(null), []);
+  const onSent = useCallback(() => {
+    setAsking(null);
+    setSent(true);
+    setRequestsVersion((n) => n + 1);
+  }, []);
 
   return (
     <>
@@ -60,12 +85,28 @@ export default function MyDutiesPage() {
         }
       />
       {error && <Alert tone="error">{error}</Alert>}
+      {sent && (
+        <Alert tone="success" className="mb-4">
+          Your cancellation request was sent. The duty stays yours until the coordinator approves
+          it. You can follow it under My requests.
+        </Alert>
+      )}
       {!data && !error && (
         <div className="flex justify-center py-16 text-indigo-600" aria-label="Loading">
           <Spinner className="size-6" />
         </div>
       )}
-      {data && <DutiesContent data={data} />}
+      {data && (
+        <DutiesContent
+          data={data}
+          pending={pendingByAssignment(requests)}
+          onRequest={(duty) => {
+            setSent(false);
+            setAsking(duty);
+          }}
+        />
+      )}
+      {asking && <RequestCancellationPanel duty={asking} onClose={closePanel} onSent={onSent} />}
     </>
   );
 }
@@ -77,8 +118,14 @@ function versionLine(version: NonNullable<MyDutiesResponse['version']>): string 
   return `Roster version ${version.versionNo}, published ${formatDate(date)} at ${time}`;
 }
 
+type DutiesContentProps = {
+  data: MyDutiesResponse;
+  pending: Map<number, MyCancellation>;
+  onRequest: (duty: MyDuty) => void;
+};
+
 /** Totals and the duty table, or the empty state with the API's message. */
-function DutiesContent({ data }: { data: MyDutiesResponse }) {
+function DutiesContent({ data, pending, onRequest }: DutiesContentProps) {
   if (data.duties.length === 0) {
     return (
       <Card>
@@ -110,6 +157,7 @@ function DutiesContent({ data }: { data: MyDutiesResponse }) {
             <TH>Room</TH>
             <TH>Course</TH>
             <TH>Type</TH>
+            <TH className="text-right">Cancellation</TH>
           </TR>
         </THead>
         <TBody>
@@ -124,11 +172,29 @@ function DutiesContent({ data }: { data: MyDutiesResponse }) {
                   {dutyKindLabel(duty.kind)}
                 </Badge>
               </TD>
+              <TD className="text-right whitespace-nowrap">
+                <CancellationCell duty={duty} pending={pending} onRequest={onRequest} />
+              </TD>
             </TR>
           ))}
         </TBody>
       </Table>
     </div>
+  );
+}
+
+/** A pending badge, the request button for a primary duty, or nothing for standby. */
+function CancellationCell({
+  duty,
+  pending,
+  onRequest,
+}: Omit<DutiesContentProps, 'data'> & { duty: MyDuty }) {
+  if (pending.has(duty.assignmentId)) return <Badge tone="warning">Cancellation pending</Badge>;
+  if (!canRequestCancellation(duty, pending)) return null;
+  return (
+    <Button size="sm" variant="secondary" onClick={() => onRequest(duty)}>
+      Request cancellation
+    </Button>
   );
 }
 
