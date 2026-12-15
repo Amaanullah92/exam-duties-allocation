@@ -1,6 +1,7 @@
 // The frozen copy of a roster stored on a version when it is published. It holds names, rooms,
 // courses and times as text, so renaming a room or a staff member later never changes it.
-import type { RosterData } from '../allocation/roster-data';
+import { prisma } from '../../core/prisma';
+import type { Db, RosterData } from '../allocation/roster-data';
 import { describeAssignment, type AssignmentView } from '../allocation/roster-views';
 import { listVacancies } from '../allocation/vacancies.service';
 
@@ -46,9 +47,12 @@ export function readSnapshot(json: unknown): Snapshot | null {
   return json && typeof json === 'object' ? (json as Snapshot) : null;
 }
 
-/** Open seats and open standby positions of a version, counted from the allocation module's vacancy list. */
-export async function countVacancies(versionId: number): Promise<VacancyCounts> {
-  const { seats, standby } = await listVacancies(versionId);
+/**
+ * Open seats and open standby positions of a version, counted from the allocation module's vacancy
+ * list. Pass the transaction client to count a draft that is not committed yet (quick revision).
+ */
+export async function countVacancies(versionId: number, db: Db = prisma): Promise<VacancyCounts> {
+  const { seats, standby } = await listVacancies(versionId, db);
   return {
     openSeats: seats.reduce((sum, s) => sum + s.openSeatNos.length, 0),
     openStandby: standby.reduce((sum, s) => sum + s.openPositionNos.length, 0),
