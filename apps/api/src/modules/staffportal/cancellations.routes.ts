@@ -3,7 +3,7 @@
 import { Router } from 'express';
 import { requireAuth, requireRole } from '../../core/auth';
 import { validate } from '../../core/validate';
-import { idParams, type IdParams } from '../masterdata/common.schemas';
+import { idParams, type IdParams } from '../../core/common.schemas';
 import { approveCancellation, rejectCancellation } from './cancellation-decisions.service';
 import { getCancellation, listCancellations } from './cancellation-requests.service';
 import {

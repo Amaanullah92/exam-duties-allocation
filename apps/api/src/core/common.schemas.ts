@@ -1,6 +1,6 @@
-// Shared validation pieces for master data: ids, calendar dates and minute-of-day times.
+// Shared validation pieces used by several modules: ids, calendar dates and minute-of-day times.
 import { z } from 'zod';
-import { AppError } from '../../core/errors';
+import { AppError } from './errors';
 
 /** Minutes in one day. Times run from 0 (00:00) up to 1440 (24:00). */
 export const MINUTES_PER_DAY = 1440;

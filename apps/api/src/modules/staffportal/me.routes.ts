@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { requireAuth, requireRole } from '../../core/auth';
 import { validate } from '../../core/validate';
-import { idParams, type IdParams } from '../masterdata/common.schemas';
+import { idParams, type IdParams } from '../../core/common.schemas';
 import { listMyCancellations, requestCancellation } from './cancellation-requests.service';
 import { createCancellationSchema, type CreateCancellationInput } from './cancellations.schemas';
 import { currentStaffId } from './current-staff';

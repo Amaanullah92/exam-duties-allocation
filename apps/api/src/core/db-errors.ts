@@ -1,5 +1,5 @@
 // Turns Prisma's "unique value already exists" error into a clear 409 for the client.
-import { conflict } from '../../core/errors';
+import { conflict } from './errors';
 
 /** True when Prisma refused a write because a unique index already holds that value (code P2002). */
 export function isUniqueViolation(err: unknown): boolean {

@@ -7,7 +7,7 @@ import {
   endMinField,
   pathIdField,
   startMinField,
-} from './common.schemas';
+} from '../../core/common.schemas';
 
 const label = z
   .string({ error: 'Label must be text' })

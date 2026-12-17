@@ -113,6 +113,26 @@ describe('checkEligibility', () => {
       expect(result.ok).toBe(true);
     });
 
+    it('says "duty" in the reason when the limit is 1', () => {
+      const s = staff(1, { maxDuties: 1, maxPerDay: 1 });
+      const result = checkEligibility(s, seat(3, 31), ctx(sessions, [primary(1, 1, 11)]));
+      expect(result.reasons.map((r) => r.message)).toEqual([
+        'T-001 already has 1 of 1 duty',
+        `T-001 already has 1 of 1 duty on ${DAY1}`,
+      ]);
+    });
+
+    it('says "duties" in the reason when the limit is above 1', () => {
+      const s = staff(1, { maxDuties: 2, maxPerDay: 2 });
+      const context = ctx(sessions, [primary(1, 1, 11), primary(1, 3, 31)]);
+      expect(checkEligibility(s, seat(4, 41), context).reasons.map((r) => r.message)).toEqual([
+        'T-001 already has 2 of 2 duties',
+      ]);
+      expect(checkEligibility(s, seat(2, 21), context).reasons.map((r) => r.message)).toContain(
+        `T-001 already has 2 of 2 duties on ${DAY1}`,
+      );
+    });
+
     it('does not apply limits to a standby target (BR-09)', () => {
       const s = staff(1, { maxDuties: 1, maxPerDay: 1 });
       const result = checkEligibility(s, standbySlot(3), ctx(sessions, [primary(1, 1, 11)]));

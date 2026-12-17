@@ -46,5 +46,22 @@ services:
     depends_on:
       - api
 
+  # One-off data jobs, never started by "up" (profile tools). It is the api image's build stage,
+  # which still has tsx and the seed scripts. Demo seed:  docker compose run --rm seed
+  # Shortage add-on:  docker compose run --rm seed npm run db:demo:shortage -w apps/api
+  seed:
+    profiles: ['tools']
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: build
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-exam}:${POSTGRES_PASSWORD:-exam}@db:5432/${POSTGRES_DB:-exam_duties}
+    # Migrate first, so the seed also works before the api has started once.
+    command: ['sh', '-c', 'npm run db:deploy -w apps/api && npm run db:seed:demo -w apps/api']
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:

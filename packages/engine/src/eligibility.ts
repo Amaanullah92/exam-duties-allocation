@@ -67,6 +67,11 @@ function overlapReason(
   };
 }
 
+/** "1 duty", "2 duties": the noun agrees with the limit, so "1 of 1 duty" and "2 of 2 duties". */
+function dutyWord(limit: number): string {
+  return limit === 1 ? 'duty' : 'duties';
+}
+
 /** BR-03 and BR-04: one more PRIMARY duty must stay within maxDuties and maxPerDay. */
 function limitReasons(
   staff: StaffInput,
@@ -79,14 +84,14 @@ function limitReasons(
   if (load.duties >= staff.maxDuties) {
     reasons.push({
       code: 'MAX_TOTAL',
-      message: `${staff.code} already has ${load.duties} of ${staff.maxDuties} duties`,
+      message: `${staff.code} already has ${load.duties} of ${staff.maxDuties} ${dutyWord(staff.maxDuties)}`,
     });
   }
   const today = load.perDay[session.date] ?? 0;
   if (today >= staff.maxPerDay) {
     reasons.push({
       code: 'MAX_PER_DAY',
-      message: `${staff.code} already has ${today} of ${staff.maxPerDay} duties on ${session.date}`,
+      message: `${staff.code} already has ${today} of ${staff.maxPerDay} ${dutyWord(staff.maxPerDay)} on ${session.date}`,
     });
   }
   return reasons;

@@ -109,11 +109,11 @@ describe('replacementRefusal', () => {
   it('reads the reasons and other candidates of a 409 RULE_VIOLATION', () => {
     const suggestion = { staff: t4, isStandby: false, hours: 2, duties: 1 };
     const error = new ApiError(409, 'RULE_VIOLATION', 'T-003 cannot take this duty', {
-      reasons: [{ code: 'MAX_TOTAL', message: 'T-003 already has 1 of 1 duties' }],
+      reasons: [{ code: 'MAX_TOTAL', message: 'T-003 already has 1 of 1 duty' }],
       suggestions: [suggestion],
     });
     expect(replacementRefusal(error)).toEqual({
-      reasons: [{ code: 'MAX_TOTAL', message: 'T-003 already has 1 of 1 duties' }],
+      reasons: [{ code: 'MAX_TOTAL', message: 'T-003 already has 1 of 1 duty' }],
       suggestions: [suggestion],
     });
     expect(loadText(suggestion)).toBe('1 duty · 2 h');

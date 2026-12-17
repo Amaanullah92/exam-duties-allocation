@@ -4,7 +4,7 @@ import { Router } from 'express';
 import { requireAuth, requireRole } from '../../core/auth';
 import { notifyStaff } from '../../core/socket';
 import { validate } from '../../core/validate';
-import { idParams, type IdParams } from '../masterdata/common.schemas';
+import { idParams, type IdParams } from '../../core/common.schemas';
 import { listChangeLog } from './changelog.service';
 import { exportRoster } from './export.service';
 import { publish } from './publish.service';
