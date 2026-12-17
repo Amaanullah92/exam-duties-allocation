@@ -97,6 +97,40 @@ Data is kept in the `pgdata` Docker volume across restarts. `docker compose down
 
 6. Open http://localhost:3000/login and sign in with one of the [default logins](#default-logins-development-only).
 
+## Demo day (Docker only)
+
+Everything runs in Docker: no `npm install` and no `.env` are needed. The `-p examduties-demo` project name gives the demo its own database volume, so the reset below can never touch your development data.
+
+1. Make sure ports 5432, 4000 and 3000 are free: stop `npm run dev`, and stop any other Postgres container (for your dev database: `docker compose stop db`).
+2. Build and start the database, API and web app. The API applies the migrations when it starts.
+
+   ```bash
+   docker compose -p examduties-demo up -d --build
+   ```
+
+3. Load the demo data (30 staff, 8 sessions, 49 seats, 11 standby positions). The `seed` service runs only when you call it.
+
+   ```bash
+   docker compose -p examduties-demo run --rm seed
+   ```
+
+   It ends with `Demo seed complete: { staff: 30, activeStaff: 28, ... seats: 49, standby: 11 }`. If it says the database is not empty, do step 6 first.
+
+4. Open http://localhost:3000/login. Coordinator `coordinator@examduties.local` / `Coordinator@123`, staff `t001@examduties.local` to `t030@examduties.local` / `Staff@123`. Use a second browser (or a private window) for a staff login, so the live toasts can be seen next to the coordinator.
+5. Staff shortage (V4), later in the demo:
+
+   ```bash
+   docker compose -p examduties-demo run --rm seed npm run db:demo:shortage -w apps/api
+   ```
+
+6. To run the demo again from the start, delete the demo data and repeat steps 2 and 3:
+
+   ```bash
+   docker compose -p examduties-demo down -v
+   ```
+
+When you are finished, `docker compose -p examduties-demo down` stops the demo and keeps its data. Logs: `docker compose -p examduties-demo logs -f api`.
+
 ## Database
 
 The schema lives in `apps/api/prisma/schema.prisma` and migrations in `apps/api/prisma/migrations`. Prisma reads its settings from `apps/api/prisma.config.ts` and the database URL from `apps/api/.env`.
