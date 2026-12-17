@@ -11,7 +11,7 @@ import {
 import type { RosterVersion } from '../../generated/prisma/client';
 import { conflict } from '../../core/errors';
 import { prisma } from '../../core/prisma';
-import { isUniqueViolation } from '../masterdata/db-errors';
+import { isUniqueViolation } from '../../core/db-errors';
 import type { GenerateInput } from './allocation.schemas';
 import { findDraft, reviseFirst, versionView } from './draft';
 import {

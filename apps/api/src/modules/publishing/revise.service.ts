@@ -4,7 +4,7 @@ import { AppError, conflict } from '../../core/errors';
 import { prisma } from '../../core/prisma';
 import { findDraft, versionView } from '../allocation/draft';
 import type { Db } from '../allocation/roster-data';
-import { isUniqueViolation } from '../masterdata/db-errors';
+import { isUniqueViolation } from '../../core/db-errors';
 
 /** Copying a large roster can take longer than Prisma's 5 s default. */
 const REVISE_TIMEOUT_MS = 30_000;

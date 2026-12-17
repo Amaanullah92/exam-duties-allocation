@@ -1,4 +1,4 @@
-// Unit tests for the small master data helpers: date check, duplicate errors.
+// Unit tests for the shared core helpers: date check, duplicate errors.
 import { isRealDate } from '../common.schemas';
 import { conflictIfDuplicate, isUniqueViolation } from '../db-errors';
 

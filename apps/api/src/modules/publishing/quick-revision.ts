@@ -3,7 +3,7 @@
 import { conflict } from '../../core/errors';
 import { prisma } from '../../core/prisma';
 import type { Db } from '../allocation/roster-data';
-import { isUniqueViolation } from '../masterdata/db-errors';
+import { isUniqueViolation } from '../../core/db-errors';
 import { publishIn } from './publish.service';
 import { createDraftFrom } from './revise.service';
 

@@ -1,7 +1,7 @@
 // zod schemas for the publishing routes: the roster view and export choices, and the change log filters and pagination.
 import { z } from 'zod';
 import { ChangeAction } from '../../generated/prisma/enums';
-import { dateField, pathIdField } from '../masterdata/common.schemas';
+import { dateField, pathIdField } from '../../core/common.schemas';
 import { EXPORT_FORMATS } from './export/file-info';
 import { ROSTER_VIEWS } from './roster-view';
 

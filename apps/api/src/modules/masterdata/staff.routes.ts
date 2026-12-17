@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { requireAuth, requireRole } from '../../core/auth';
 import { validate } from '../../core/validate';
-import { idParams, type IdParams } from './common.schemas';
+import { idParams, type IdParams } from '../../core/common.schemas';
 import {
   createStaffSchema,
   listStaffQuerySchema,

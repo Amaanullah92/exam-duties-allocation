@@ -4,8 +4,8 @@ import { requiredFor } from '@exam-duties/engine';
 import type { Prisma, Room } from '../../generated/prisma/client';
 import { badRequest, conflict, notFound } from '../../core/errors';
 import { prisma } from '../../core/prisma';
-import { assertEndAfterStart } from './common.schemas';
-import { conflictIfDuplicate } from './db-errors';
+import { assertEndAfterStart } from '../../core/common.schemas';
+import { conflictIfDuplicate } from '../../core/db-errors';
 import type {
   CreateSessionInput,
   CreateSessionRoomInput,

@@ -7,7 +7,7 @@ import {
   endMinField,
   pathIdField,
   startMinField,
-} from './common.schemas';
+} from '../../core/common.schemas';
 
 const note = z.string().trim().max(200, 'Note must be at most 200 characters').optional();
 

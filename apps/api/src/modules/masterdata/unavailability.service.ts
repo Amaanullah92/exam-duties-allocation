@@ -1,7 +1,7 @@
 // Unavailability logic: turns each input mode into time ranges and stores, lists or deletes them.
 import { badRequest, notFound } from '../../core/errors';
 import { prisma } from '../../core/prisma';
-import { MINUTES_PER_DAY } from './common.schemas';
+import { MINUTES_PER_DAY } from '../../core/common.schemas';
 import { findStaffOrThrow } from './staff.service';
 import type { AddUnavailabilityInput } from './unavailability.schemas';
 

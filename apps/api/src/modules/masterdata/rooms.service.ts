@@ -3,7 +3,7 @@ import { DEFAULT_REQUIRED } from '@exam-duties/engine';
 import type { Room } from '../../generated/prisma/client';
 import { conflict, notFound } from '../../core/errors';
 import { prisma } from '../../core/prisma';
-import { conflictIfDuplicate } from './db-errors';
+import { conflictIfDuplicate } from '../../core/db-errors';
 import type { CreateRoomInput, UpdateRoomInput } from './rooms.schemas';
 
 /** A room plus how many invigilators its type needs by default. */

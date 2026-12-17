@@ -1,6 +1,6 @@
 // zod schemas for the draft roster routes: generate mode, add/replace bodies and the candidates query.
 import { z } from 'zod';
-import { bodyIdField, pathIdField } from '../masterdata/common.schemas';
+import { bodyIdField, pathIdField } from '../../core/common.schemas';
 
 /** POST /generate: "fill" keeps existing assignments, "reset" removes them first. */
 export const generateSchema = z.object({
