@@ -5,6 +5,7 @@ import { draftRouter } from '../modules/allocation/allocation.routes';
 import { authRouter } from '../modules/auth/auth.routes';
 import { roomsRouter, sessionsRouter, staffRouter } from '../modules/masterdata/masterdata.routes';
 import { changelogRouter, rostersRouter } from '../modules/publishing/publishing.routes';
+import { cancellationsRouter } from '../modules/staffportal/cancellations.routes';
 import { meRouter } from '../modules/staffportal/me.routes';
 import { config } from './config';
 import { errorHandler, notFoundHandler } from './errors';
@@ -30,6 +31,7 @@ export function createApp() {
   app.use('/api/rosters', rostersRouter);
   app.use('/api/changelog', changelogRouter);
   app.use('/api/me', meRouter);
+  app.use('/api/cancellations', cancellationsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

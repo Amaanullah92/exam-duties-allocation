@@ -4,11 +4,11 @@ import { diffVersions, type AssignmentInput, type StaffChange } from '@exam-duti
 import type { RosterVersion } from '../../generated/prisma/client';
 import { AppError } from '../../core/errors';
 import { prisma } from '../../core/prisma';
-import { versionView } from '../allocation/draft';
-import { getDraft } from '../allocation/draft.service';
+import { findDraft, versionView } from '../allocation/draft';
+import { listConflicts } from '../allocation/draft.service';
 import { loadRosterData, toAssignmentInput, type Db } from '../allocation/roster-data';
 import { markPublished } from './immutability';
-import { buildSnapshot, countVacancies, type VacancyCounts } from './snapshot';
+import { buildSnapshot, countVacancies } from './snapshot';
 
 /** Snapshot, diff and notifications for a large roster can take longer than Prisma's 5 s default. */
 const PUBLISH_TIMEOUT_MS = 30_000;
@@ -19,29 +19,37 @@ const PUBLISH_TIMEOUT_MS = 30_000;
  * changed, so the caller can tell them in real time.
  */
 export async function publish(actorId: number) {
-  const current = await getDraft();
-  if (!current) {
-    throw new AppError(409, 'NO_DRAFT', 'There is no draft roster to publish.');
-  }
-  if (current.conflicts.length > 0) {
+  return prisma.$transaction(
+    async (tx) => {
+      const draft = await findDraft(tx);
+      if (!draft) {
+        throw new AppError(409, 'NO_DRAFT', 'There is no draft roster to publish.');
+      }
+      return publishIn(tx, draft.id, actorId);
+    },
+    { timeout: PUBLISH_TIMEOUT_MS },
+  );
+}
+
+/**
+ * The publish steps inside an open transaction: refuse if any row breaks a rule now, then
+ * snapshot, mark published, notifications for the staff whose duties changed, and the
+ * VERSION_PUBLISHED log. Shared with quickRevision.
+ */
+export async function publishIn(tx: Db, draftId: number, actorId: number) {
+  // Checked inside the transaction, on the same rows that are frozen below: nothing can change
+  // between the check and the publish.
+  const conflicts = await listConflicts(tx, draftId);
+  if (conflicts.length > 0) {
     throw new AppError(
       409,
       'DRAFT_HAS_CONFLICTS',
-      `The draft has ${current.conflicts.length} assignment(s) that break a rule. Replace or remove them before publishing.`,
-      { conflicts: current.conflicts },
+      `The draft has ${conflicts.length} assignment(s) that break a rule. Replace or remove them before publishing.`,
+      { conflicts },
     );
   }
-  const vacancies = await countVacancies(current.version.id);
+  const vacancies = await countVacancies(draftId, tx);
 
-  // getDraft only reads through the shared client, so the conflict check runs just before the
-  // transaction. An edit in that gap is unlikely with one coordinator, and the snapshot below
-  // is still built from the rows inside the transaction.
-  return prisma.$transaction((tx) => publishIn(tx, current.version.id, vacancies, actorId), {
-    timeout: PUBLISH_TIMEOUT_MS,
-  });
-}
-
-async function publishIn(tx: Db, draftId: number, vacancies: VacancyCounts, actorId: number) {
   const draft = await tx.rosterVersion.findUniqueOrThrow({ where: { id: draftId } });
   const data = await loadRosterData(tx, draft.id);
   const snapshot = buildSnapshot(draft.versionNo, data, vacancies);

@@ -15,7 +15,7 @@ const REVISE_TIMEOUT_MS = 30_000;
  */
 export async function revise(actorId: number) {
   try {
-    return await prisma.$transaction((tx) => reviseIn(tx, actorId), {
+    return await prisma.$transaction((tx) => createDraftFrom(tx, actorId), {
       timeout: REVISE_TIMEOUT_MS,
     });
   } catch (err) {
@@ -27,7 +27,11 @@ export async function revise(actorId: number) {
   }
 }
 
-async function reviseIn(tx: Db, actorId: number) {
+/**
+ * The revise steps inside an open transaction: refuse if a draft exists or nothing is published,
+ * then create the next draft as a copy of the latest published version. Shared with quickRevision.
+ */
+export async function createDraftFrom(tx: Db, actorId: number) {
   if (await findDraft(tx)) {
     throw new AppError(
       409,
